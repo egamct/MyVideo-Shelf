@@ -91,20 +91,12 @@
 
         <div class="flex items-center gap-1.5">
           <!-- 常時表示のバックアップボタン -->
-          <button id="open-backup-header-btn" type="button" title="バックアップを保存"
-            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 transition text-xs font-semibold text-emerald-300 border border-emerald-500/30">
+          <button id="open-backup-header-btn" type="button" title="バックアップ・データ管理"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 transition text-xs font-semibold text-emerald-300 border border-emerald-500/30">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
             </svg>
-            <span class="hidden xs:inline sm:inline">バックアップ</span>
-          </button>
-          <!-- データ管理・バックアップボタン -->
-          <button id="open-settings-btn" type="button" title="データ管理・バックアップ"
-            class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 transition text-zinc-300 border border-white/5">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+            <span>バックアップ</span>
           </button>
           <!-- 動画追加ボタン（PC/上部用） -->
           <button id="open-add-header-btn" type="button"
@@ -358,15 +350,10 @@
             </svg>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="text-xs sm:text-sm font-bold text-emerald-200 leading-tight">保存先を選んで保存（フォルダ・ファイル名指定）</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5 leading-tight">PCのフォルダや名前を自由に指定して1か所に保存</p>
+            <p class="text-xs sm:text-sm font-bold text-emerald-200 leading-tight">バックアップを保存（JSON）</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5 leading-tight">Chrome等は保存先を指定、Safari等はJSONファイルとして保存</p>
           </div>
         </button>
-
-        <!-- 未対応ブラウザ向けの案内（必要な場合のみ表示） -->
-        <p id="save-picker-unsupported-note" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 leading-relaxed">
-          ※ お使いのブラウザは「保存先を選んで保存」機能に対応していません。Chrome や Edge などの対応ブラウザでご利用ください。
-        </p>
 
         <!-- 復元（インポート） -->
         <div class="pt-3 mt-1 border-t border-white/10">
@@ -867,52 +854,57 @@
         document.getElementById('fab-add-btn').addEventListener('click', () => openModal(els.addModal));
         document.getElementById('open-add-header-btn').addEventListener('click', () => openModal(els.addModal));
 
-        // 設定モーダルを開く
-        // 設定・バックアップモーダルを開く
-        document.getElementById('open-settings-btn').addEventListener('click', () => {
-          renderLastBackup();
-          if (els.savePickerUnsupportedNote) {
-            els.savePickerUnsupportedNote.classList.toggle('hidden', typeof window.showSaveFilePicker === 'function');
-          }
-          openModal(els.settingsModal);
-        });
+        // バックアップ・データ管理モーダルを開く
         document.getElementById('open-backup-header-btn').addEventListener('click', () => {
           renderLastBackup();
-          if (els.savePickerUnsupportedNote) {
-            els.savePickerUnsupportedNote.classList.toggle('hidden', typeof window.showSaveFilePicker === 'function');
-          }
           openModal(els.settingsModal);
         });
-        // 保存先（フォルダ・ファイル名）を選んで保存
+        // バックアップ保存（対応ブラウザは保存先指定、Safari等は自動で通常のJSON保存）
         els.backupSavePickerBtn.addEventListener('click', async () => {
-          if (typeof window.showSaveFilePicker !== 'function') {
-            if (els.savePickerUnsupportedNote) {
-              els.savePickerUnsupportedNote.classList.remove('hidden');
+          const payload = getBackupPayload();
+          const filename = getDefaultBackupFilename();
+
+          if (typeof window.showSaveFilePicker === 'function') {
+            try {
+              const handle = await window.showSaveFilePicker({
+                suggestedName: filename,
+                types: [
+                  {
+                    description: 'JSON バックアップファイル',
+                    accept: { 'application/json': ['.json'] }
+                  }
+                ]
+              });
+              const writable = await handle.createWritable();
+              await writable.write(payload);
+              await writable.close();
+              recordLastBackup();
+              showToast('指定した保存先にバックアップしました');
+            } catch (err) {
+              if (err && err.name === 'AbortError') {
+                showToast('保存をキャンセルしました');
+              } else {
+                showToast('保存に失敗しました');
+              }
             }
-            showToast('このブラウザは保存先指定に未対応です');
             return;
           }
+
+          // Safariなどの場合はそのままJSONファイルとしてダウンロード保存
           try {
-            const handle = await window.showSaveFilePicker({
-              suggestedName: getDefaultBackupFilename(),
-              types: [
-                {
-                  description: 'JSON バックアップファイル',
-                  accept: { 'application/json': ['.json'] }
-                }
-              ]
-            });
-            const writable = await handle.createWritable();
-            await writable.write(getBackupPayload());
-            await writable.close();
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
             recordLastBackup();
-            showToast('指定した保存先にバックアップしました');
+            showToast('JSONファイルを保存しました');
           } catch (err) {
-            if (err && err.name === 'AbortError') {
-              showToast('保存をキャンセルしました');
-            } else {
-              showToast('保存に失敗しました');
-            }
+            showToast('保存に失敗しました');
           }
         });
 
