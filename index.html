@@ -289,9 +289,13 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="edit-category" class="block text-[11px] font-medium text-zinc-400 mb-1">カテゴリ</label>
-              <select id="edit-category"
-                class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              </select>
+              <div class="flex gap-2">
+                <select id="edit-category"
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </select>
+                <input id="edit-custom-category" type="text" placeholder="新規カテゴリ"
+                  class="w-28 px-2.5 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
             </div>
             <div>
               <label for="edit-tags" class="block text-[11px] font-medium text-zinc-400 mb-1">タグ（スペース区切り）</label>
@@ -341,7 +345,15 @@
           保存した動画リンクはこのブラウザ内に保存されています。保存先を選んで定期的にバックアップを取っておくと安心です。
         </p>
 
-        <!-- オプションA: 保存先（フォルダ・ファイル名）を選んで保存 -->
+        <!-- ファイル名指定（任意） -->
+        <div>
+          <label for="backup-filename-input" class="block text-[11px] font-medium text-zinc-400 mb-1">保存するファイル名</label>
+          <input id="backup-filename-input" type="text"
+            class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+            placeholder="myvideo_shelf_backup_2026-12-26.json">
+        </div>
+
+        <!-- 保存先を選んで保存 -->
         <button id="backup-save-picker-btn" type="button"
           class="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 active:scale-[0.98] transition text-left flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
@@ -350,8 +362,8 @@
             </svg>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="text-xs sm:text-sm font-bold text-emerald-200 leading-tight">バックアップを保存（JSON）</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5 leading-tight">Chrome等は保存先を指定、Safari等はJSONファイルとして保存</p>
+            <p class="text-xs sm:text-sm font-bold text-emerald-200 leading-tight">保存先を選んで保存（JSON）</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5 leading-tight">フォルダや「ファイルに保存」を選んでダウンロード</p>
           </div>
         </button>
 
@@ -516,6 +528,7 @@
         editForm: document.getElementById('edit-video-form'),
         editTitle: document.getElementById('edit-title'),
         editCategory: document.getElementById('edit-category'),
+        editCustomCategory: document.getElementById('edit-custom-category'),
         editTags: document.getElementById('edit-tags'),
         editMemo: document.getElementById('edit-memo'),
         deleteBtn: document.getElementById('delete-video-btn'),
@@ -523,8 +536,8 @@
         confirmDeleteExecBtn: document.getElementById('confirm-delete-exec-btn'),
         settingsModal: document.getElementById('settings-modal'),
         lastBackupLabel: document.getElementById('last-backup-label'),
+        backupFilenameInput: document.getElementById('backup-filename-input'),
         backupSavePickerBtn: document.getElementById('backup-save-picker-btn'),
-        savePickerUnsupportedNote: document.getElementById('save-picker-unsupported-note'),
         importInput: document.getElementById('import-json-input'),
         toast: document.getElementById('toast'),
         toastMsg: document.getElementById('toast-message'),
@@ -802,6 +815,7 @@
         // 編集フォーム値セット
         els.editTitle.value = video.title;
         els.editCategory.value = categories.includes(video.category) ? video.category : categories[0];
+        if (els.editCustomCategory) els.editCustomCategory.value = '';
         els.editTags.value = (video.tags || []).join(' ');
         els.editMemo.value = video.memo || '';
 
@@ -857,13 +871,22 @@
         // バックアップ・データ管理モーダルを開く
         document.getElementById('open-backup-header-btn').addEventListener('click', () => {
           renderLastBackup();
+          if (els.backupFilenameInput) {
+            els.backupFilenameInput.value = getDefaultBackupFilename();
+          }
           openModal(els.settingsModal);
         });
-        // バックアップ保存（対応ブラウザは保存先指定、Safari等は自動で通常のJSON保存）
+
+        // バックアップ保存（1つのボタンで環境に応じて保存先選択を起動）
         els.backupSavePickerBtn.addEventListener('click', async () => {
           const payload = getBackupPayload();
-          const filename = getDefaultBackupFilename();
+          let filename = (els.backupFilenameInput && els.backupFilenameInput.value.trim()) || getDefaultBackupFilename();
+          if (!filename.toLowerCase().endsWith('.json')) {
+            filename += '.json';
+          }
+          const blob = new Blob([payload], { type: 'application/json' });
 
+          // 1. PCのChrome / Edge等: フォルダとファイル名を指定して保存
           if (typeof window.showSaveFilePicker === 'function') {
             try {
               const handle = await window.showSaveFilePicker({
@@ -890,9 +913,27 @@
             return;
           }
 
-          // Safariなどの場合はそのままJSONファイルとしてダウンロード保存
+          // 2. iPhone / iPadのSafari等: 共有シートで「ファイルに保存」や保存先を選択
+          const file = new File([blob], filename, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: 'マイ動画シェルフ バックアップ'
+              });
+              recordLastBackup();
+              showToast('バックアップを保存・共有しました');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') {
+                showToast('保存をキャンセルしました');
+                return;
+              }
+            }
+          }
+
+          // 3. 上記非対応ブラウザ: 通常のJSONファイルダウンロード
           try {
-            const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1050,11 +1091,24 @@
           const target = videos.find(v => v.id === currentEditingId);
           if (!target) return;
           target.title = els.editTitle.value.trim() || target.title;
-          target.category = els.editCategory.value;
+
+          const customCat = els.editCustomCategory ? els.editCustomCategory.value.trim() : '';
+          if (customCat) {
+            if (!categories.includes(customCat)) {
+              categories.push(customCat);
+            }
+            target.category = customCat;
+            if (els.editCustomCategory) els.editCustomCategory.value = '';
+          } else {
+            target.category = els.editCategory.value;
+          }
+
           target.tags = parseTags(els.editTags.value);
           target.memo = els.editMemo.value.trim();
           els.playerHeaderTitle.textContent = target.title;
           saveData();
+          renderCategoryControls();
+          els.editCategory.value = target.category;
           renderVideos();
           showToast('変更を保存しました');
         });
